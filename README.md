@@ -28,7 +28,7 @@ Install the Cala **integration** (the Home Assistant component that connects to 
 ### Option A: Home Assistant Marketplace (Home Assistant 2026.11 and later)
 
 1. Go to **Settings** → **Marketplace** (the first time, accept the notice: **I understand the risks and agree**)
-2. Search for **Cala** and open it
+2. Select **Browse**, search for **Cala** and open **Cala Home Assistant**
 3. Select **Install**, then **Install** again to confirm
 4. Restart Home Assistant if it asks you to
 
