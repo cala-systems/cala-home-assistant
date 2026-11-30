@@ -28,12 +28,13 @@ Install the Cala **integration** (the Home Assistant component that connects to 
 ### Option A: Home Assistant Marketplace (Home Assistant 2026.11 and later)
 
 1. Go to **Settings** → **Marketplace** (the first time, accept the notice: **I understand the risks and agree**)
-2. Select **Add from link** (top right)
-3. Under **GitHub link**, enter `https://github.com/cala-systems/cala-home-assistant` and select **Add** (if asked for a **Type**, choose **Integration**)
-4. Open **Cala**, select **Install**, then **Install** again to confirm
-5. Restart Home Assistant if it asks you to
+2. Search for **Cala** and open it
+3. Select **Install**, then **Install** again to confirm
+4. Restart Home Assistant if it asks you to
 
-**Before 2026.11 (HACS):** HACS → ⋮ → **Custom repositories** → add this repository URL with category **Integration** → install **Cala** → restart Home Assistant.
+If Cala does not show up in the search, select **Add from link** (top right), enter `https://github.com/cala-systems/cala-home-assistant` under **GitHub link** and select **Add** (if asked for a **Type**, choose **Integration**). Then install it as above.
+
+**Before 2026.11 (HACS):** open **HACS**, search for **Cala**, open it and select **Download**, then restart Home Assistant. If Cala does not show up in the search: HACS → ⋮ → **Custom repositories** → add this repository URL with category **Integration**.
 
 ### Option B: Manual copy
 
