@@ -160,7 +160,17 @@ _stub_module(
     SensorDeviceClass=_SensorDeviceClass,
     SensorStateClass=_SensorStateClass,
 )
-_stub_module("homeassistant.components.binary_sensor", BinarySensorEntity=_Entity)
+class _BinarySensorDeviceClass:
+    HEAT = _StrConst("heat")
+    RUNNING = _StrConst("running")
+    PROBLEM = _StrConst("problem")
+
+
+_stub_module(
+    "homeassistant.components.binary_sensor",
+    BinarySensorEntity=_Entity,
+    BinarySensorDeviceClass=_BinarySensorDeviceClass,
+)
 _stub_module("homeassistant.helpers.storage", Store=object)
 _stub_module("homeassistant.helpers.issue_registry")
 _dispatcher = _stub_module(

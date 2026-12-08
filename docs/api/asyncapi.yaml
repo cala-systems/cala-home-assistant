@@ -653,6 +653,33 @@ components:
           description: Firmware version string of the controller board, e.g. `v8.4.1` (leading `v` observed).
           examples: [v8.4.1]
 
+        # ---- Errors -----------------------------------------------------
+        errors:
+          type: array
+          description: >-
+            Faults the heater is currently showing on its own screen: heat
+            pump (`H_*`), sensor (`S_*`), heating element (`E_*`) and leak
+            (`L_*`) errors, at most one per category. Sent in every state
+            message and empty when there is no fault. Firmware that predates
+            error reporting omits the key, so an absent key means "errors
+            not reported", not "no errors". The reference client turns a
+            non-empty list into a problem binary sensor and a notification.
+          items:
+            $ref: '#/components/schemas/Error'
+
+    Error:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          description: Error code as shown on the heater's screen.
+          examples: [L_24_16]
+        message:
+          type: string
+          description: Short English description, as shown on the heater's screen.
+          examples: [Floor Leak Detected]
+
     Flag:
       description: >-
         Boolean state. Firmware emits JSON booleans (observed); the

@@ -140,6 +140,33 @@ data:
 
 The `sensor.xxx_boost_mode_on` entity reports whether boost is active (`on`/`off`). Use it in automations or to show boost status on dashboards.
 
+## Error Alerts
+
+When the heater shows an error on its own screen, Home Assistant shows it too. This covers the same faults as the screen: heat pump, sensor, heating element and leak errors.
+
+- **`binary_sensor.xxx_error`** is a problem sensor: `on` while an error is active, `off` when the heater is healthy. Its attributes carry the details: `message` (the text as shown on the heater's screen), `codes` and `messages`.
+- **A Home Assistant notification** appears when an error starts or changes, and is dismissed when the error clears. An error that stays active notifies once, not on every update.
+
+The heater reports errors with its regular state message, so a new error can take up to a minute to appear.
+
+To get the alert on your phone, trigger an automation from the sensor:
+
+```yaml
+automation:
+  - alias: "Cala error alert"
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.xxx_error
+        to: "on"
+    actions:
+      - action: notify.mobile_app_your_phone
+        data:
+          title: "Cala water heater error"
+          message: "{{ state_attr('binary_sensor.xxx_error', 'message') }}"
+```
+
+This needs heater firmware that reports errors to Home Assistant. On older firmware the error sensor shows as unavailable and no notifications are sent.
+
 ## Status Card
 
 The integration ships a Lovelace card that redraws the Cala app's cutaway view from the device's own sensors. **No installation or resource registration is needed** — the integration serves and registers the card automatically. Add it from the dashboard card picker, or by hand:
