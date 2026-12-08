@@ -1,0 +1,3 @@
+## Architecture docs
+
+This repo is documented in the Cala architecture repo: https://github.com/cala-systems/architecture (rendered at http://architecture.calasystems.com/ on the tailnet). Before designing a change, read `docs/containers/cala-home-assistant.md` there and the `docs/flows/` pages that mention this repo. When code lands on `main`, `.github/workflows/architecture.yml` updates those docs automatically. It is skipped when the commit message that lands on `main` contains `[skip arch]` (for a merge commit, GitHub's default message includes the PR title; a squash commit also includes every branch commit message).

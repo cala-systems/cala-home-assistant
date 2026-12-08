@@ -1,0 +1,38 @@
+# Copy to .github/workflows/architecture.yml in every in-scope Cala repo.
+# When code lands on main, updates https://github.com/cala-systems/architecture to match
+# (opens and auto-merges an architecture PR, or does nothing if nothing architectural changed).
+name: Architecture
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      before:
+        description: "Diff from this commit (blank = the previous commit)"
+        required: false
+      after:
+        description: "Diff to this commit (blank = current main)"
+        required: false
+
+# No concurrency group: GitHub keeps only one pending run per group and cancels the rest, which would
+# skip merges. Each push gets its own run; arch-update.yml rebases and retries if two land together.
+
+jobs:
+  architecture:
+    # Skipped when the commit message that lands on main contains "[skip arch]" anywhere: the merge commit
+    # (GitHub puts the PR title there unless the message is edited) or the squash commit (which also
+    # includes every branch commit message).
+    if: ${{ !contains(github.event.head_commit.message, '[skip arch]') }}
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    uses: cala-systems/architecture/.github/workflows/arch-update.yml@main
+    with:
+      before: ${{ inputs.before }}
+      after: ${{ inputs.after }}
+    # Pass only the two secrets the workflow needs; never `inherit` (other repo secrets would reach it).
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      ARCH_REPO_TOKEN: ${{ secrets.ARCH_REPO_TOKEN }}
