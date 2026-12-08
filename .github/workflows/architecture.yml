@@ -1,6 +1,6 @@
-# Copy to .github/workflows/architecture.yml in every in-scope Cala repo.
-# When code lands on main, updates https://github.com/cala-systems/architecture to match
-# (opens and auto-merges an architecture PR, or does nothing if nothing architectural changed).
+# For PUBLIC Cala repos only (they cannot call the private arch-update.yml directly).
+# Copy to .github/workflows/architecture.yml. On push to main it asks cala-systems/architecture to run
+# the update for this repo (arch-update-dispatch.yml there), which reads this repo's public code.
 name: Architecture
 
 on:
@@ -15,24 +15,23 @@ on:
         description: "Diff to this commit (blank = current main)"
         required: false
 
-# No concurrency group: GitHub keeps only one pending run per group and cancels the rest, which would
-# skip merges. Each push gets its own run; arch-update.yml rebases and retries if two land together.
-
 jobs:
   architecture:
-    # Skipped when the commit message that lands on main contains "[skip arch]" anywhere: the merge commit
-    # (GitHub puts the PR title there unless the message is edited) or the squash commit (which also
-    # includes every branch commit message).
+    # Skipped when the commit message that lands on main contains "[skip arch]" anywhere.
     if: ${{ !contains(github.event.head_commit.message, '[skip arch]') }}
+    runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: write
-      issues: write
-    uses: cala-systems/architecture/.github/workflows/arch-update.yml@main
-    with:
-      before: ${{ inputs.before }}
-      after: ${{ inputs.after }}
-    # Pass only the two secrets the workflow needs; never `inherit` (other repo secrets would reach it).
-    secrets:
-      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-      ARCH_REPO_TOKEN: ${{ secrets.ARCH_REPO_TOKEN }}
+    steps:
+      - name: Ask the architecture repo to update
+        env:
+          GH_TOKEN: ${{ secrets.ARCH_REPO_TOKEN }}
+          BEFORE: ${{ inputs.before || github.event.before }}
+          AFTER: ${{ inputs.after || github.sha }}
+        run: |
+          gh api repos/cala-systems/architecture/dispatches \
+            -f event_type=source-push \
+            -f "client_payload[repo]=$GITHUB_REPOSITORY" \
+            -f "client_payload[before]=$BEFORE" \
+            -f "client_payload[after]=$AFTER"
+          echo "Requested an architecture update for $GITHUB_REPOSITORY $BEFORE..$AFTER"
