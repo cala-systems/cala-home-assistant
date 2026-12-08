@@ -32,6 +32,7 @@ from .const import (
     SIGNAL_PAYLOAD,
 )
 from .entity import CalaBase
+from .errors import ErrorNotifier, error_summary, parse_errors
 from .helpers import write_state_if_added
 
 _LOGGER = logging.getLogger(__name__)
@@ -88,6 +89,42 @@ class CalaBinarySensor(CalaBase, BinarySensorEntity):
         self._seen = True
 
 
+class CalaErrorBinarySensor(CalaBase, BinarySensorEntity):
+    """On while the heater is showing an error on its screen.
+
+    The codes and messages are in the attributes, so an automation can both
+    trigger on the fault and say what it is.
+    """
+
+    def __init__(self, device_id: str, device_name: str) -> None:
+        super().__init__(device_id, device_name)
+        self._key = "error"
+        self._attr_name = f"{device_name} Error"
+        self._attr_unique_id = f"cala_{device_id}_error"
+        self._attr_device_class = BinarySensorDeviceClass.PROBLEM
+        self._attr_is_on = None
+        self._attr_extra_state_attributes = {}
+        self._seen = False
+
+    @property
+    def available(self) -> bool:
+        """Unavailable until the heater reports errors at all.
+
+        Older firmware never sends the errors list. Showing "OK" for a heater
+        that cannot report a fault would be a false all-clear.
+        """
+        return self._attr_available and self._seen
+
+    def update_from_errors(self, errors: list[dict[str, str]]) -> None:
+        self._attr_is_on = bool(errors)
+        self._attr_extra_state_attributes = {
+            "message": error_summary(errors),
+            "codes": [e["code"] for e in errors],
+            "messages": [e["message"] for e in errors],
+        }
+        self._seen = True
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -108,7 +145,10 @@ async def async_setup_entry(
             device_id
         ] = boost
 
-    async_add_entities(binaries)
+    error_sensor = CalaErrorBinarySensor(device_id, device_name)
+    error_notifier = ErrorNotifier(device_id, device_name)
+
+    async_add_entities([*binaries, error_sensor])
 
     @callback
     def _on_payload(payload: dict[str, Any]) -> None:
@@ -118,10 +158,25 @@ async def async_setup_entry(
                 write_state_if_added(b)
             except Exception:
                 _LOGGER.exception("Error updating binary sensor %s", b._key)
+        try:
+            errors = parse_errors(payload)
+            if errors is not None:
+                error_sensor.update_from_errors(errors)
+                write_state_if_added(error_sensor)
+                call = error_notifier.update(errors)
+                if call is not None:
+                    service, data = call
+                    hass.async_create_task(
+                        hass.services.async_call(
+                            "persistent_notification", service, data
+                        )
+                    )
+        except Exception:
+            _LOGGER.exception("Error updating the error sensor for %s", device_id)
 
     @callback
     def _on_availability(available: bool) -> None:
-        for b in binaries:
+        for b in [*binaries, error_sensor]:
             b._attr_available = available
             write_state_if_added(b)
 
